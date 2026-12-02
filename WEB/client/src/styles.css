@@ -385,6 +385,24 @@ button { cursor: pointer; }
 .opening-btn:disabled { opacity: 0.6; }
 .rail-note { margin: 0; color: #93a3b5; font-size: 12px; padding: 0 4px; }
 .rail-shortcuts { margin-top: 8px; }
+.logout-btn {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #cdd8e4;
+  padding: 10px 14px;
+  font-weight: 600;
+  justify-content: flex-start;
+  margin-top: 4px;
+}
+.logout-btn svg { opacity: 0.8; }
+.logout-btn:hover {
+  background: rgba(180, 35, 24, 0.16);
+  border-color: rgba(180, 35, 24, 0.45);
+  color: #ffc7bd;
+  filter: none;
+}
+.logout-btn:hover svg { opacity: 1; }
+.logout-btn:active { background: rgba(180, 35, 24, 0.26); }
 .rail-note kbd,
 .shortcut-list kbd {
   display: inline-block;
@@ -1319,7 +1337,8 @@ select {
     grid-template-areas:
       "brand opening"
       "controls controls"
-      "nav nav";
+      "nav nav"
+      "logout logout";
     gap: 10px 12px;
     min-height: 0;
     height: auto;
@@ -1334,6 +1353,7 @@ select {
   .opening-btn { grid-area: opening; align-self: center; max-width: 46vw; padding: 8px 10px; }
   .opening-btn strong { font-size: 16px; overflow-wrap: anywhere; }
   .rail-note { display: none; }
+  .logout-btn { grid-area: logout; justify-content: center; padding: 8px 10px; margin-top: 0; }
   .rail-controls {
     grid-area: controls;
     grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);

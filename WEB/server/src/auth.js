@@ -46,6 +46,23 @@ function assertPassword(value) {
   return password;
 }
 
+function isConfigured() {
+  return Boolean(getSecret("ADMIN_PASSWORD_HASH") && getSecret("ADMIN_PASSWORD_HASH_2"));
+}
+
+/** True if the given password matches EITHER of the two configured passwords. */
+async function matchesEitherPassword(password) {
+  const value = String(password ?? "");
+  const hash = getSecret("ADMIN_PASSWORD_HASH");
+  const hash2 = getSecret("ADMIN_PASSWORD_HASH_2");
+  if (!hash && !hash2) return false;
+  const [ok1, ok2] = await Promise.all([
+    hash ? bcrypt.compare(value, hash) : Promise.resolve(false),
+    hash2 ? bcrypt.compare(value, hash2) : Promise.resolve(false),
+  ]);
+  return ok1 || ok2;
+}
+
 function rejectFailedGuess(req, context = "login") {
   const result = recordFailedAttempt(req);
   log({
@@ -63,10 +80,9 @@ function rejectFailedGuess(req, context = "login") {
   });
 }
 
-/** Protects routes: requires a valid session cookie, and that an admin password has been set. */
+/** Protects routes: requires a valid session cookie, and that the passwords have been set. */
 export function requireAuth(req, res, next) {
-  const hash = getSecret("ADMIN_PASSWORD_HASH");
-  if (!hash) return next(httpError(401, "Set up a password first, from the Account page."));
+  if (!isConfigured()) return next(httpError(401, "Set up a password first, from the Account page."));
   const token = req.cookies?.[COOKIE_NAME];
   if (!token) return next(httpError(401, "Sign in to continue."));
   try {
@@ -81,7 +97,7 @@ export function authRouter() {
   const router = Router();
 
   router.get("/status", (req, res) => {
-    const configured = Boolean(getSecret("ADMIN_PASSWORD_HASH"));
+    const configured = isConfigured();
     let authenticated = false;
     const token = req.cookies?.[COOKIE_NAME];
     if (configured && token) {
@@ -97,28 +113,29 @@ export function authRouter() {
 
   router.post("/setup", wrap(async (req, res) => {
     assertNotLocked(req);
-    if (getSecret("ADMIN_PASSWORD_HASH")) throw httpError(409, "A password is already set. Sign in instead.");
+    if (isConfigured()) throw httpError(409, "A password is already set. Sign in instead.");
     const password = assertPassword(req.body?.password);
-    const hash = await bcrypt.hash(password, 12);
+    const password2 = assertPassword(req.body?.password2);
+    const [hash, hash2] = await Promise.all([bcrypt.hash(password, 12), bcrypt.hash(password2, 12)]);
     setSecret("ADMIN_PASSWORD_HASH", hash);
+    setSecret("ADMIN_PASSWORD_HASH_2", hash2);
     clearFailedAttempts(req);
     setSessionCookie(res);
     log({
       level: "security",
       category: "auth",
       action: "setup",
-      message: "Admin password created and first session started.",
+      message: "Admin passwords created and first session started.",
       req,
     });
     res.status(201).json({ ok: true });
   }));
 
+  // Single password field — succeeds if it matches EITHER configured password.
   router.post("/login", wrap(async (req, res) => {
     assertNotLocked(req);
-    const hash = getSecret("ADMIN_PASSWORD_HASH");
-    if (!hash) throw httpError(409, "No password is set up yet.");
-    const password = String(req.body?.password ?? "");
-    const ok = password && await bcrypt.compare(password, hash);
+    if (!isConfigured()) throw httpError(409, "No password is set up yet.");
+    const ok = await matchesEitherPassword(req.body?.password);
     if (!ok) rejectFailedGuess(req, "login");
     clearFailedAttempts(req);
     setSessionCookie(res);
@@ -146,12 +163,13 @@ export function authRouter() {
 
   router.post("/change-password", requireAuth, wrap(async (req, res) => {
     assertNotLocked(req);
-    const hash = getSecret("ADMIN_PASSWORD_HASH");
-    const current = String(req.body?.currentPassword ?? "");
-    const ok = await bcrypt.compare(current, hash);
+    const ok = await matchesEitherPassword(req.body?.currentPassword);
     if (!ok) rejectFailedGuess(req, "password-change");
-    const next = assertPassword(req.body?.newPassword);
-    setSecret("ADMIN_PASSWORD_HASH", await bcrypt.hash(next, 12));
+    const next1 = assertPassword(req.body?.newPassword);
+    const next2 = assertPassword(req.body?.newPassword2 ?? req.body?.newPassword);
+    const [hash, hash2] = await Promise.all([bcrypt.hash(next1, 12), bcrypt.hash(next2, 12)]);
+    setSecret("ADMIN_PASSWORD_HASH", hash);
+    setSecret("ADMIN_PASSWORD_HASH_2", hash2);
     clearFailedAttempts(req);
     setSessionCookie(res);
     log({

@@ -23,11 +23,12 @@ export function AuthProvider({ children }) {
     return () => setUnauthorizedHandler(null);
   }, []);
 
-  async function setup(password) {
-    await api("/api/auth/setup", { method: "POST", body: { password } });
+  async function setup(password, password2) {
+    await api("/api/auth/setup", { method: "POST", body: { password, password2 } });
     await refresh();
   }
 
+  // Single password — accepted if it matches either of the two configured passwords.
   async function login(password) {
     await api("/api/auth/login", { method: "POST", body: { password } });
     await refresh();
@@ -38,8 +39,11 @@ export function AuthProvider({ children }) {
     await refresh();
   }
 
-  async function changePassword(currentPassword, newPassword) {
-    await api("/api/auth/change-password", { method: "POST", body: { currentPassword, newPassword } });
+  async function changePassword(currentPassword, newPassword, newPassword2) {
+    await api("/api/auth/change-password", {
+      method: "POST",
+      body: { currentPassword, newPassword, newPassword2 },
+    });
   }
 
   return (

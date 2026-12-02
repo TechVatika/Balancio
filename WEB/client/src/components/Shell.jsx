@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { formatRupee } from "../../../shared/money.js";
 import { fyLabel, fyStartFromDate } from "../../../shared/statement.js";
 import { api } from "../api.js";
+import { useAuth } from "../auth.jsx";
 import { useBook } from "../book.jsx";
 import { askPrompt, flash } from "../dialog.js";
 import { EVENTS, emitShortcut, markPendingNewEntry, plainKey } from "../shortcuts.js";
@@ -103,6 +104,7 @@ export function Shell() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { meta, metaError, refresh, toast } = useBook();
+  const { logout } = useAuth();
   const [openingOpen, setOpeningOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const goArmedUntil = useRef(0);
@@ -219,6 +221,14 @@ export function Shell() {
           </button>
           <p className="rail-note">Your personal ledger. Credit is money in, debit is money out.</p>
           <p className="rail-note rail-shortcuts">Press <kbd>?</kbd> for shortcuts</p>
+          <button type="button" className="btn logout-btn" onClick={logout}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+              <polyline points="16 17 21 12 16 7" />
+              <line x1="21" y1="12" x2="9" y2="12" />
+            </svg>
+            Log out
+          </button>
         </div>
       </aside>
       <main className="canvas" id="content">

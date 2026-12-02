@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- Dual-password sign-in: the account can hold two independent passwords, and either one unlocks it. `POST /api/auth/setup` now takes `password` and `password2`; `POST /api/auth/login` still takes a single `password` and succeeds if it matches either one.
+- Log out button in the sidebar footer, next to the shortcuts hint.
 - **Shift+S** saves the open form (entry, paste, opening balance, change password). Ctrl/⌘+S is not used — those belong to the browser.
 - Android adaptive launcher icons and Icon Kitchen / AppIcons asset set under `ASSETS/AppIcons/` and `APP/Android` mipmaps.
 - Android session helpers (`session_vault.dart`, `secure_config.dart`) and tighter API timeouts / keep-alive client.
